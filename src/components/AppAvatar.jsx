@@ -1,49 +1,80 @@
 // src/components/AppAvatar.jsx
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Avatar, Text, useTheme } from 'react-native-paper';
+import { View, Text, Image, StyleSheet } from 'react-native';
+import { AppColors } from '../theme/theme';
 
 /**
- * AppAvatar — shows image, icon, or initials avatar
+ * AppAvatar
  * Props:
- *  - type    (string) 'image' | 'icon' | 'text'  (default: 'text')
- *  - source  (string) image URI — used when type='image'
- *  - icon    (string) MaterialCommunityIcon name — used when type='icon'
- *  - label   (string) 1–2 character initials — used when type='text'
- *  - size    (number) diameter in px (default: 48)
- *  - color   (string) background color override
- *  - style   (object) extra container style
+ *  - type    (string)  'image' | 'icon' | 'text'  (default: 'text')
+ *  - source  (string)  image URI — used when type='image'
+ *  - icon    (node)    React element icon — used when type='icon'
+ *  - label   (string)  1–2 char initials — used when type='text'
+ *  - size    (number)  diameter in px (default: 48)
+ *  - color   (string)  background color override
+ *  - style   (object)  extra container style
  *
  * Examples:
- *  <AppAvatar type="image" source="https://example.com/photo.jpg" />
- *  <AppAvatar type="icon" icon="account" />
- *  <AppAvatar type="text" label="JD" />
+ *  // Screenshot 1 — "RK" avatar top-right
+ *  <AppAvatar type="text" label="RK" size={48} />
+ *
+ *  <AppAvatar type="image" source="https://i.pravatar.cc/100" size={52} />
+ *  <AppAvatar type="icon"  icon={<Icon name="account" size={24} color="#fff" />} size={52} />
  */
 export function AppAvatar({ type = 'text', source, icon, label, size = 48, color, style }) {
-  const theme = useTheme();
-  const bg = color || theme.colors.primaryContainer;
+  const bg     = color ?? AppColors.primaryContainer;
+  const radius = size / 2;
 
   if (type === 'image' && source) {
-    return <Avatar.Image size={size} source={{ uri: source }} style={style} />;
-  }
-
-  if (type === 'icon' && icon) {
     return (
-      <Avatar.Icon
-        size={size}
-        icon={icon}
-        style={[{ backgroundColor: bg }, style]}
-        color={theme.colors.onPrimaryContainer}
+      <Image
+        source={{ uri: source }}
+        style={[
+          { width: size, height: size, borderRadius: radius },
+          style,
+        ]}
       />
     );
   }
 
+  if (type === 'icon' && icon) {
+    return (
+      <View
+        style={[
+          styles.circle,
+          { width: size, height: size, borderRadius: radius, backgroundColor: bg },
+          style,
+        ]}
+      >
+        {icon}
+      </View>
+    );
+  }
+
+  // text / initials
   return (
-    <Avatar.Text
-      size={size}
-      label={label ?? '?'}
-      style={[{ backgroundColor: bg }, style]}
-      color={theme.colors.onPrimaryContainer}
-    />
+    <View
+      style={[
+        styles.circle,
+        { width: size, height: size, borderRadius: radius, backgroundColor: bg },
+        style,
+      ]}
+    >
+      <Text style={[styles.initials, { fontSize: size * 0.38, color: AppColors.onPrimaryContainer }]}>
+        {(label ?? '?').toUpperCase().slice(0, 2)}
+      </Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  circle: {
+    justifyContent: 'center',
+    alignItems:     'center',
+    overflow:       'hidden',
+  },
+  initials: {
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+});

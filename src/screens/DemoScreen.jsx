@@ -1,24 +1,21 @@
 // src/screens/DemoScreen.jsx
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
 import {
-  Appbar,
-  Divider,
-  Text,
-  TextInput,
-  useTheme,
-  Switch,
-  List,
-} from 'react-native-paper';
+  ScrollView, StyleSheet, View, Text,
+  TouchableOpacity, Switch, Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from 'react-native-paper';
+import { AppColors } from '../theme/theme';
 
 import {
   AppButton,
-  AppInput,
+  AppInput, 
   AppCheckbox,
   AppDatePicker,
   AppListItem,
   AppCard,
+  AppChip,
   AppChipGroup,
   AppRadioGroup,
   AppSelect,
@@ -29,62 +26,68 @@ import {
   AppBadge,
 } from '../components';
 
-// ── Helper: Section heading ────────────────────────────────────
+// ── Section heading ────────────────────────────────────────────
 function SectionHeader({ label }) {
-  const theme = useTheme();
   return (
-    <Text
-      variant="titleMedium"
-      style={{ color: theme.colors.primary, marginBottom: 10, fontWeight: '700' }}
-    >
-      {label}
-    </Text>
+    <View style={sectionStyles.wrap}>
+      <View style={sectionStyles.bar} />
+      <Text style={sectionStyles.text}>{label}</Text>
+    </View>
   );
 }
+const sectionStyles = StyleSheet.create({
+  wrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, marginTop: 4 },
+  bar:  { width: 3, height: 18, borderRadius: 2, backgroundColor: AppColors.primary, marginRight: 10 },
+  text: { fontSize: 15, fontWeight: '700', color: AppColors.primary, letterSpacing: 0.2 },
+});
 
-// ── Main Screen ───────────────────────────────────────────────
+// ── Main Screen ────────────────────────────────────────────────
 export function DemoScreen({ route }) {
   const { toggleTheme, isDark } = route.params;
   const theme = useTheme();
 
-  // Text inputs
-  const [name, setName]       = useState('');
-  const [email, setEmail]     = useState('');
-  const [password, setPassword] = useState('');
+  // Inputs
+  const [name,      setName]      = useState('');
+  const [email,     setEmail]     = useState('');
+  const [password,  setPassword]  = useState('');
+  const [bio,       setBio]       = useState('');
   const [nameError, setNameError] = useState('');
 
   // Checkboxes
   const [checkA, setCheckA] = useState(false);
   const [checkB, setCheckB] = useState(true);
 
-  // Date picker
+  // Date
   const [date, setDate] = useState(undefined);
+  const [time, setTime] = useState(undefined);
 
   // Chips
-  const [selectedChips, setSelectedChips] = useState([]);
+  const [chips, setChips] = useState([]);
 
   // Radio
-  const [radio, setRadio] = useState('option1');
+  const [radio, setRadio] = useState('morning');
 
   // Select
   const [fruit, setFruit] = useState(undefined);
+  const [line,  setLine]  = useState(undefined);
 
-  // Modal & Snackbar
-  const [modalVisible, setModalVisible] = useState(false);
-  const [snackVisible, setSnackVisible] = useState(false);
+  // Modal / Snack
+  const [modalOpen,  setModalOpen]  = useState(false);
+  const [snackOpen,  setSnackOpen]  = useState(false);
+  const [snackStatus, setSnackStatus] = useState('default');
 
-  // ── Data ────────────────────────────────────────────────────
-  const chips = [
-    { id: 'react',  label: 'React Native',  icon: 'react' },
-    { id: 'js',     label: 'JavaScript',    icon: 'language-javascript' },
-    { id: 'paper',  label: 'Paper UI',      icon: 'palette' },
-    { id: 'nav',    label: 'Navigation',    icon: 'navigation' },
+  // ── Data ──────────────────────────────────────────────────────
+  const chipOptions = [
+    { id: 'react',  label: 'React Native' },
+    { id: 'ts',     label: 'TypeScript' },
+    { id: 'paper',  label: 'Paper UI' },
+    { id: 'nav',    label: 'Navigation' },
   ];
 
   const radioOptions = [
-    { label: 'Option A', value: 'option1' },
-    { label: 'Option B', value: 'option2' },
-    { label: 'Disabled', value: 'option3', disabled: true },
+    { label: 'Morning', value: 'morning', description: '06:00 – 14:00' },
+    { label: 'Evening', value: 'evening', description: '14:00 – 22:00' },
+    { label: 'Night',   value: 'night',   description: '22:00 – 06:00', disabled: true },
   ];
 
   const fruitOptions = [
@@ -94,232 +97,363 @@ export function DemoScreen({ route }) {
     { label: 'Durian', value: 'durian' },
   ];
 
-  const listItems = [
-    { id: 1, title: 'Inbox',   icon: 'inbox',           count: 5 },
-    { id: 2, title: 'Starred', icon: 'star-outline',    count: 2 },
-    { id: 3, title: 'Sent',    icon: 'send-outline',    count: 0 },
-    { id: 4, title: 'Trash',   icon: 'trash-can-outline', count: 12 },
+  const lineOptions = [
+    { label: 'Line 1', value: 'l1', description: '17254 · M&S Polo',         rightBadge: 'Green', badgeColor: AppColors.lineGreen },
+    { label: 'Line 2', value: 'l2', description: '18235 · Nike T-Shirt',     rightBadge: 'Blue',  badgeColor: AppColors.lineBlue },
+    { label: 'Line 3', value: 'l3', description: '19257 · Adidas Hoodie',    rightBadge: 'Red',   badgeColor: AppColors.lineRed },
+    { label: 'Line 4', value: 'l4', description: '20268 · Puma Track Pants', rightBadge: 'Black', badgeColor: AppColors.lineBlack },
   ];
 
-  // ── Handlers ────────────────────────────────────────────────
-  const toggleChip = (id) =>
-    setSelectedChips((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
+  const listItems = [
+    { id: 1, title: 'Inbox',   description: '5 items',  rightBadge: '5',  badgeColor: AppColors.primary },
+    { id: 2, title: 'Starred', description: '2 items',  rightBadge: '2',  badgeColor: AppColors.warning },
+    { id: 3, title: 'Sent',    description: '0 items' },
+    { id: 4, title: 'Trash',   description: '12 items', rightBadge: '12', badgeColor: AppColors.error },
+  ];
+
+  // ── Handlers ─────────────────────────────────────────────────
+  const toggleChip = id =>
+    setChips(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
 
   const handleValidate = () => {
     if (!name.trim()) {
-      setNameError('Name is required');
+      setNameError('Full name is required');
     } else {
       setNameError('');
-      setSnackVisible(true);
+      setSnackStatus('success');
+      setSnackOpen(true);
     }
   };
 
-  // ── Render ──────────────────────────────────────────────────
+  const showSnack = (status = 'default') => {
+    setSnackStatus(status);
+    setSnackOpen(true);
+  };
+
+  // ── Render ───────────────────────────────────────────────────
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      {/* Header */}
-      <Appbar.Header elevated>
-        <Appbar.Content title="Component Library" />
-        <Text variant="labelMedium" style={{ marginRight: 8, color: theme.colors.onSurface }}>
-          Dark
-        </Text>
-        <Switch value={isDark} onValueChange={toggleTheme} style={{ marginRight: 8 }} />
-      </Appbar.Header>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      {/* ── Top bar ──────────────────────────────────────── */}
+      <View style={[styles.topBar, { backgroundColor: AppColors.primary }]}>
+        <View>
+          <Text style={styles.topBarTitle}>Component Library</Text>
+          <Text style={styles.topBarSub}>react-native-paper · teal design</Text>
+        </View>
+        <View style={styles.themeToggle}>
+          <Text style={styles.toggleLabel}>{isDark ? '🌙' : '☀️'}</Text>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ true: AppColors.primaryDark, false: 'rgba(255,255,255,0.4)' }}
+            thumbColor={AppColors.white}
+          />
+        </View>
+      </View>
 
-        {/* ── AVATARS ─────────────────────────────────────── */}
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+
+        {/* ══ AVATARS ══════════════════════════════════════ */}
         <SectionHeader label="Avatars" />
         <View style={styles.row}>
-          <AppAvatar type="text" label="JD" size={52} />
-          <AppAvatar type="icon" icon="account" size={52} />
+          <AppAvatar type="text"  label="RK"  size={52} />
+          <AppAvatar type="text"  label="JD"  size={52} color={AppColors.secondary} />
+          <AppAvatar type="icon"
+            icon={<Text style={{ fontSize: 22 }}>🔔</Text>}
+            size={52}
+          />
           <AppAvatar type="image" source="https://i.pravatar.cc/100" size={52} />
           <View style={{ position: 'relative' }}>
-            <AppAvatar type="icon" icon="bell" size={52} />
+            <AppAvatar type="icon"
+              icon={<Text style={{ fontSize: 22 }}>✉️</Text>}
+              size={52}
+            />
             <View style={styles.badgeWrap}>
-              <AppBadge count={7} />
+              <AppBadge count={7} size={20} />
             </View>
           </View>
         </View>
 
+        <AppDivider label="BADGES" />
+
+        {/* ══ BADGES ═══════════════════════════════════════ */}
+        <SectionHeader label="Badges" />
+        {/* Status labels from screenshot */}
+        <View style={styles.row}>
+          <AppBadge label="Green"  color={AppColors.lineGreen} />
+          <AppBadge label="Blue"   color={AppColors.lineBlue} />
+          <AppBadge label="Red"    color={AppColors.lineRed} />
+          <AppBadge label="Black"  color={AppColors.lineBlack} />
+        </View>
+        <View style={[styles.row, { marginTop: 8 }]}>
+          <AppBadge label="✓ Morning" color={AppColors.primary} variant="ghost" />
+          <AppBadge label="QC Inspector" color={AppColors.secondary} variant="outline" />
+          <AppBadge label="Success" color={AppColors.success} variant="filled" />
+        </View>
+        <View style={[styles.row, { marginTop: 8 }]}>
+          <AppBadge label="● Active"  color={AppColors.success} dot />
+          <AppBadge label="● Pending" color={AppColors.warning} dot />
+          <AppBadge label="● Offline" color={AppColors.error}   dot />
+        </View>
+
         <AppDivider label="INPUTS" />
 
-        {/* ── TEXT INPUTS ─────────────────────────────────── */}
+        {/* ══ TEXT INPUTS ══════════════════════════════════ */}
         <SectionHeader label="Text Inputs" />
+
         <AppInput
-          label="Full Name"
+          label="Employee ID"
           value={name}
-          onChangeText={setName}
+          onChangeText={t => { setName(t); setNameError(''); }}
+          placeholder="Enter your Employee ID"
           error={nameError}
-          left={<TextInput.Icon icon="account" />}
         />
         <AppInput
           label="Email Address"
           value={email}
           onChangeText={setEmail}
+          placeholder="you@company.com"
           keyboardType="email-address"
           autoCapitalize="none"
           hint="We'll never share your email"
-          left={<TextInput.Icon icon="email" />}
         />
         <AppInput
           label="Password"
           value={password}
           onChangeText={setPassword}
+          placeholder="••••••••"
           secureTextEntry
-          left={<TextInput.Icon icon="lock" />}
         />
-        <AppButton label="Validate" onPress={handleValidate} style={styles.mt8} />
-
-        <AppDivider />
-
-        {/* ── BUTTONS ─────────────────────────────────────── */}
-        <SectionHeader label="Buttons" />
-        <View style={styles.row}>
-          <AppButton label="Contained" variant="contained" onPress={() => setSnackVisible(true)} />
-          <AppButton label="Outlined"  variant="outlined"  onPress={() => {}} />
-          <AppButton label="Text"      variant="text"      onPress={() => {}} />
-        </View>
-        <AppButton label="Full Width — Open Modal" fullWidth onPress={() => setModalVisible(true)} />
-
-        <AppDivider />
-
-        {/* ── CHECKBOXES ──────────────────────────────────── */}
-        <SectionHeader label="Checkboxes" />
-        <AppCheckbox
-          label="Accept Terms & Conditions"
-          checked={checkA}
-          onToggle={() => setCheckA(!checkA)}
+        <AppInput
+          label="Notes (multiline)"
+          value={bio}
+          onChangeText={setBio}
+          placeholder="Write something…"
+          multiline
+          numberOfLines={3}
+          maxLength={200}
+          showCharCount
         />
-        <AppCheckbox
-          label="Subscribe to newsletter"
-          checked={checkB}
-          onToggle={() => setCheckB(!checkB)}
-        />
-        <AppCheckbox
-          label="Disabled option"
-          checked={false}
-          onToggle={() => {}}
+        <AppInput
+          label="Disabled Input"
+          value="read only value"
+          onChangeText={() => {}}
           disabled
         />
 
-        <AppDivider />
+        <AppButton label="Validate Name" onPress={handleValidate} style={styles.mb12} />
 
-        {/* ── DATE PICKERS ────────────────────────────────── */}
+        <AppDivider label="BUTTONS" />
+
+        {/* ══ BUTTONS ══════════════════════════════════════ */}
+        <SectionHeader label="Buttons" />
+        <AppButton label="Login" onPress={() => showSnack('default')} size="lg" fullWidth style={styles.mb12} />
+        <View style={styles.row}>
+          <AppButton label="Contained" variant="contained" onPress={() => showSnack('default')} style={styles.flex} />
+          <AppButton label="Outlined"  variant="outlined"  onPress={() => {}}                   style={[styles.flex, styles.mh8]} />
+          <AppButton label="Text"      variant="text"      onPress={() => {}}                   style={styles.flex} />
+        </View>
+        <View style={[styles.row, { marginTop: 8 }]}>
+          <AppButton label="Success" status="success" onPress={() => showSnack('success')} style={styles.flex} size="sm" />
+          <AppButton label="Error"   status="error"   onPress={() => showSnack('error')}   style={[styles.flex, styles.mh8]} size="sm" />
+          <AppButton label="Warning" status="warning" onPress={() => showSnack('warning')} style={styles.flex} size="sm" />
+        </View>
+        <View style={[styles.row, { marginTop: 8 }]}>
+          <AppButton label="Tonal"    variant="tonal"    onPress={() => {}} style={styles.flex} />
+          <AppButton label="Loading"  loading            onPress={() => {}} style={[styles.flex, styles.mh8]} />
+          <AppButton label="Disabled" disabled           onPress={() => {}} style={styles.flex} />
+        </View>
+        <AppButton label="Open Modal" fullWidth onPress={() => setModalOpen(true)} style={{ marginTop: 8 }} />
+
+        <AppDivider label="CHECKBOXES" />
+
+        {/* ══ CHECKBOXES ═══════════════════════════════════ */}
+        <SectionHeader label="Checkboxes" />
+        <AppCheckbox label="Accept Terms & Conditions" checked={checkA} onToggle={() => setCheckA(v => !v)} />
+        <AppCheckbox label="Subscribe to newsletter"  checked={checkB} onToggle={() => setCheckB(v => !v)} />
+        <AppCheckbox label="Indeterminate state"      checked={false}  onToggle={() => {}} indeterminate />
+        <AppCheckbox label="Disabled unchecked"       checked={false}  onToggle={() => {}} disabled />
+        <AppCheckbox label="Disabled checked"         checked          onToggle={() => {}} disabled />
+        <AppCheckbox label="With error"               checked={false}  onToggle={() => {}} error="You must agree to continue" />
+
+        <AppDivider label="DATE / TIME" />
+
+        {/* ══ DATE PICKERS ════════════════════════════════ */}
         <SectionHeader label="Date / Time Pickers" />
-        <AppDatePicker
-          label="Select Date"
-          value={date}
-          onChange={setDate}
-          mode="date"
-        />
-        <AppDatePicker
-          label="Select Time"
-          value={date}
-          onChange={setDate}
-          mode="time"
-        />
+        <AppDatePicker label="Date of Birth"  value={date} onChange={setDate} mode="date" placeholder="Select date" />
+        <AppDatePicker label="Check-In Time"  value={time} onChange={setTime} mode="time" placeholder="Select time" />
+        <AppDatePicker label="Meeting (error)" value={undefined} onChange={() => {}} error="Date is required" />
 
-        <AppDivider />
+        <AppDivider label="CHIPS" />
 
-        {/* ── CHIPS ───────────────────────────────────────── */}
-        <SectionHeader label="Chip Group (Multi-select)" />
-        <AppChipGroup
-          chips={chips}
-          selected={selectedChips}
-          onSelect={toggleChip}
-        />
+        {/* ══ CHIPS ════════════════════════════════════════ */}
+        <SectionHeader label="Chip Group (multi-select)" />
+        <AppChipGroup chips={chipOptions} selected={chips} onSelect={toggleChip} />
+        {/* Wrap (non-scrollable) */}
+        <AppChipGroup chips={chipOptions} selected={chips} onSelect={toggleChip} scrollable={false} />
 
-        <AppDivider />
+        <AppDivider label="RADIO" />
 
-        {/* ── RADIO ───────────────────────────────────────── */}
+        {/* ══ RADIO ════════════════════════════════════════ */}
         <SectionHeader label="Radio Group" />
+        {/* Default inline */}
         <AppRadioGroup
-          label="Pick one"
-          options={radioOptions}
-          value={radio}
+          label="Inline (row)"
+          options={[
+            { label: 'Option A', value: 'a' },
+            { label: 'Option B', value: 'b' },
+          ]}
+          value={radio === 'a' || radio === 'b' ? radio : 'a'}
           onChange={setRadio}
           direction="row"
         />
+        {/* Card variant */}
+        <AppRadioGroup
+          label="Shift (card)"
+          options={radioOptions}
+          value={radio}
+          onChange={setRadio}
+          variant="card"
+        />
 
-        <AppDivider />
+        <AppDivider label="SELECT" />
 
-        {/* ── SELECT ──────────────────────────────────────── */}
+        {/* ══ SELECT ═══════════════════════════════════════ */}
         <SectionHeader label="Dropdown Select" />
         <AppSelect
           label="Favourite Fruit"
           options={fruitOptions}
           value={fruit}
           onChange={setFruit}
-          placeholder="Choose a fruit..."
+          placeholder="Choose a fruit…"
+          hint="Opens a bottom sheet"
+        />
+        <AppSelect
+          label="Production Line"
+          options={lineOptions}
+          value={line}
+          onChange={setLine}
+          placeholder="Select a line…"
+        />
+        <AppSelect
+          label="With Error"
+          options={fruitOptions}
+          value={undefined}
+          onChange={() => {}}
+          error="Please select an option"
         />
 
-        <AppDivider />
+        <AppDivider label="CARDS" />
 
-        {/* ── CARD ────────────────────────────────────────── */}
-        <SectionHeader label="Card" />
+        {/* ══ CARDS ════════════════════════════════════════ */}
+        <SectionHeader label="Cards" />
         <AppCard
           title="React Native Paper"
           subtitle="Material Design 3 for RN"
-          content="Build beautiful, accessible Android and iOS apps with a consistent set of components."
-          onPress={() => setSnackVisible(true)}
+          content="Build beautiful, accessible Android and iOS apps with a consistent set of reusable components."
+          onPress={() => showSnack('default')}
           actions={
-            <>
-              <AppButton label="Learn" variant="text" onPress={() => {}} />
-              <AppButton label="Get Started" variant="contained" onPress={() => setModalVisible(true)} />
-            </>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <AppButton label="Learn"       variant="text"      size="sm" onPress={() => {}} />
+              <AppButton label="Get Started" variant="contained" size="sm" onPress={() => setModalOpen(true)} />
+            </View>
           }
         />
+        <AppCard title="Selected card" subtitle="Teal border highlight" selected />
+        <AppCard title="Pressable card" subtitle="Tap for ripple" onPress={() => showSnack('default')} />
+
+        <AppDivider label="LIST ITEMS" />
+
+        {/* ══ LIST ITEMS ═══════════════════════════════════ */}
+        <SectionHeader label="List Items" />
+        {/* Screenshot-style production line rows */}
+        {lineOptions.map((item, i) => (
+          <AppListItem
+            key={item.value}
+            index={i + 1}
+            title={item.label}
+            description={item.description}
+            rightLabel={item.rightBadge}
+            rightLabelColor={item.badgeColor}
+            onPress={() => showSnack('default')}
+          />
+        ))}
 
         <AppDivider />
 
-        {/* ── LIST ITEMS ──────────────────────────────────── */}
-        <SectionHeader label="List Items" />
-        <List.Section>
-          {listItems.map((item) => (
-            <AppListItem
-              key={item.id}
-              title={item.title}
-              description={item.count + ' items'}
-              leftIcon={item.icon}
-              rightIcon="chevron-right"
-              onPress={() => setSnackVisible(true)}
-            />
-          ))}
-        </List.Section>
+        {/* Generic icon rows */}
+        {listItems.map(item => (
+          <AppListItem
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            rightLabel={item.rightBadge}
+            rightLabelColor={item.badgeColor}
+            onPress={() => showSnack('default')}
+          />
+        ))}
 
-        <View style={styles.spacer} />
+        <View style={{ height: 60 }} />
       </ScrollView>
 
-      {/* ── MODAL ───────────────────────────────────────── */}
+      {/* ── MODAL ────────────────────────────────────────── */}
       <AppModal
-        visible={modalVisible}
-        onDismiss={() => setModalVisible(false)}
+        visible={modalOpen}
+        onDismiss={() => setModalOpen(false)}
         title="Reusable Modal"
       >
-        <Text variant="bodyMedium" style={{ marginBottom: 16, color: theme.colors.onSurface }}>
+        <Text style={modalStyles.body}>
           Drop any content inside — forms, confirmations, custom layouts.
         </Text>
-        <AppButton label="Close" onPress={() => setModalVisible(false)} />
+        <AppButton label="Close" onPress={() => setModalOpen(false)} />
       </AppModal>
 
-      {/* ── SNACKBAR ────────────────────────────────────── */}
+      {/* ── SNACKBAR ─────────────────────────────────────── */}
       <AppSnackbar
-        visible={snackVisible}
-        message="Action completed successfully!"
-        onDismiss={() => setSnackVisible(false)}
+        visible={snackOpen}
+        message={
+          snackStatus === 'success' ? 'Action completed successfully!' :
+          snackStatus === 'error'   ? 'Something went wrong.' :
+          snackStatus === 'warning' ? 'Please review your input.' :
+          'Action triggered!'
+        }
+        onDismiss={() => setSnackOpen(false)}
         action={{ label: 'Undo', onPress: () => {} }}
+        status={snackStatus}
       />
     </SafeAreaView>
   );
 }
 
+const modalStyles = StyleSheet.create({
+  body: { fontSize: 15, color: AppColors.textSecondary, lineHeight: 22, marginBottom: 20 },
+});
+
 const styles = StyleSheet.create({
-  scroll:    { padding: 16 },
-  row:       { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 },
-  mt8:       { marginTop: 8 },
-  spacer:    { height: 40 },
+  safe: { flex: 1 },
+
+  // Top bar
+  topBar: {
+    flexDirection:  'row',
+    alignItems:     'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical:   14,
+  },
+  topBarTitle: { fontSize: 17, fontWeight: '700', color: AppColors.white },
+  topBarSub:   { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
+  themeToggle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  toggleLabel: { fontSize: 18 },
+
+  // Content
+  scroll: { paddingHorizontal: 18, paddingTop: 18 },
+  row:    { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
+  flex:   { flex: 1 },
+  mh8:    { marginHorizontal: 6 },
+  mb12:   { marginBottom: 12 },
   badgeWrap: { position: 'absolute', top: -4, right: -4 },
 });

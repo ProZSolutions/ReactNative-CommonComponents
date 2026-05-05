@@ -1,46 +1,54 @@
 // src/components/AppDivider.jsx
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Divider, Text, useTheme } from 'react-native-paper';
+import { StyleSheet, View, Text } from 'react-native';
+import { AppColors } from '../theme/theme';
 
 /**
- * AppDivider — horizontal line separator with optional label
+ * AppDivider — horizontal separator with optional centred label
  * Props:
- *  - label  (string) optional text centered in the divider
- *  - style  (object) container style override
+ *  - label  (string) e.g. "OR", "INPUTS"
+ *  - style  (object)
  *
- * Example:
+ * Examples:
  *  <AppDivider />
  *  <AppDivider label="OR" />
+ *  <AppDivider label="INPUTS" />
  */
 export function AppDivider({ label, style }) {
-  const theme = useTheme();
-
   if (!label) {
-    return <Divider style={[styles.plain, style]} />;
+    return <View style={[styles.plain, style]} />;
   }
 
   return (
     <View style={[styles.row, style]}>
-      <Divider style={styles.line} />
-      <Text
-        variant="labelMedium"
-        style={[styles.text, { color: theme.colors.onSurfaceVariant }]}
-      >
-        {label}
-      </Text>
-      <Divider style={styles.line} />
+      <View style={styles.line} />
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.line} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  plain: { marginVertical: 16 },
+  plain: {
+    height:          1,
+    backgroundColor: AppColors.divider,
+    marginVertical:  16,
+  },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 16,
+    alignItems:    'center',
+    marginVertical:16,
   },
-  line: { flex: 1 },
-  text: { marginHorizontal: 12 },
+  line: {
+    flex:            1,
+    height:          1,
+    backgroundColor: AppColors.divider,
+  },
+  label: {
+    fontSize:      11,
+    fontWeight:    '600',
+    color:         AppColors.textTertiary,
+    letterSpacing: 0.8,
+    marginHorizontal: 12,
+  },
 });
